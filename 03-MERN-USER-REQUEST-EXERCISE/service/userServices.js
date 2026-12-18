@@ -1,51 +1,22 @@
 
 const User = require('../model/userSchema');
+const Request = require('../model/requestSchema');
 
-
-// Get all users
 const getAllUsers = async () => {
     return await User.find();
 };
 
-
-// Get one user
 const getUserById = async (id) => {
-    const user = await User.findById(id);
-
-    if (!user) {
-        const error = new Error('User not found');
-        error.statusCode = 404;
-        throw error;
-    }
-
-    return user;
+    return await User.findById(id);
 };
 
-
-// Update user
-const updateUser = async (id, updateData) => {
-
-    const user = await User.findById(id);
-
-    if (!user) {
-        const error = new Error('User not found');
-        error.statusCode = 404;
-        throw error;
-    }
-
-    Object.keys(updateData).forEach(key => {
-        user[key] = updateData[key];
-    });
-
-    await user.save();
-
-    return user;
+const getRequestsByUser = async (userId) => {
+    return await Request.find({ user: userId })
+        .populate('user', 'name email role')
+        .sort({ createdAt: -1 });
 };
 
-
-// Delete user
 const deleteUser = async (id) => {
-
     const user = await User.findById(id);
 
     if (!user) {
@@ -53,16 +24,23 @@ const deleteUser = async (id) => {
         error.statusCode = 404;
         throw error;
     }
+
+    if (user.role === 'ADMIN') {
+        const error = new Error('ADMIN account cannot be deleted');
+        error.statusCode = 403;
+        throw error;
+    }
+
+    const result = await Request.deleteMany({ user: id });
 
     await User.findByIdAndDelete(id);
 
-    return user;
+    return result.deletedCount;
 };
-
 
 module.exports = {
     getAllUsers,
     getUserById,
-    updateUser,
+    getRequestsByUser,
     deleteUser
 };

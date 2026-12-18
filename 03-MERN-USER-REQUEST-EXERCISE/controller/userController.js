@@ -1,16 +1,16 @@
 
+const mongoose = require('mongoose');
+
 const {
     getAllUsers,
     getUserById,
-    updateUser,
+    getRequestsByUser,
     deleteUser
 } = require('../service/userServices');
-
 
 // Get all users
 const getUsers = async (req, res, next) => {
     try {
-
         const users = await getAllUsers();
 
         res.status(200).json({
@@ -19,108 +19,92 @@ const getUsers = async (req, res, next) => {
             count: users.length,
             data: users
         });
-
     } catch (error) {
         next(error);
     }
 };
 
-
 // Get one user
 const getUser = async (req, res, next) => {
     try {
+        if (!mongoose.isValidObjectId(req.params.id)) {
+            const error = new Error('Invalid user id');
+            error.statusCode = 400;
+            throw error;
+        }
 
         const user = await getUserById(req.params.id);
+
+        if (!user) {
+            const error = new Error('User not found');
+            error.statusCode = 404;
+            throw error;
+        }
 
         res.status(200).json({
             success: true,
             message: 'User fetched successfully',
             data: user
         });
-
     } catch (error) {
         next(error);
     }
 };
 
-
-// Update user
-const updateUserDetails = async (req, res, next) => {
+// Get requests of one user
+const getUserRequests = async (req, res, next) => {
     try {
-
-        if (Object.keys(req.body).length === 0) {
-            const error = new Error('No fields provided to update');
+        if (!mongoose.isValidObjectId(req.params.id)) {
+            const error = new Error('Invalid user id');
             error.statusCode = 400;
             throw error;
         }
 
-        // USER cannot change role
-        if (
-            req.user.role !== 'ADMIN' &&
-            Object.prototype.hasOwnProperty.call(req.body, 'role')
-        ) {
-            const error = new Error('Only ADMIN can change a role');
-            error.statusCode = 403;
+        const user = await getUserById(req.params.id);
+
+        if (!user) {
+            const error = new Error('User not found');
+            error.statusCode = 404;
             throw error;
         }
 
-        // Allow only these fields
-        const allowedFields = [
-            'name',
-            'email',
-            'password',
-            'age',
-            'role'
-        ];
+        const requests = await getRequestsByUser(req.params.id);
 
-        const updateData = {};
-
-        Object.keys(req.body).forEach(key => {
-            if (allowedFields.includes(key)) {
-                updateData[key] = req.body[key];
-            }
+        res.status(200).json({
+            success: true,
+            message: 'Requests fetched successfully',
+            count: requests.length,
+            data: requests
         });
+    } catch (error) {
+        next(error);
+    }
+};
 
-        if (Object.keys(updateData).length === 0) {
-            const error = new Error('No fields provided to update');
+// Delete user and their requests
+const removeUser = async (req, res, next) => {
+    try {
+        if (!mongoose.isValidObjectId(req.params.id)) {
+            const error = new Error('Invalid user id');
             error.statusCode = 400;
             throw error;
         }
 
-        const user = await updateUser(req.params.id, updateData);
+        const deletedRequests = await deleteUser(req.params.id);
 
         res.status(200).json({
             success: true,
-            message: 'User updated successfully',
-            data: user
+            message: 'User and their requests deleted successfully',
+            deletedRequests
         });
-
     } catch (error) {
         next(error);
     }
 };
-
-
-// Delete user
-const deleteUserDetails = async (req, res, next) => {
-    try {
-
-        await deleteUser(req.params.id);
-
-        res.status(200).json({
-            success: true,
-            message: 'User deleted successfully'
-        });
-
-    } catch (error) {
-        next(error);
-    }
-};
-
 
 module.exports = {
     getUsers,
     getUser,
-    updateUserDetails,
-    deleteUserDetails
+    getUserRequests,
+    removeUser
 };

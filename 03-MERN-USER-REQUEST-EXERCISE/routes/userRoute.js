@@ -2,32 +2,24 @@
 const express = require('express');
 const router = express.Router();
 
+const { protect, authorizeRoles } = require('../middleware/authMiddleware');
+
 const {
     getUsers,
     getUser,
-    updateUserDetails,
-    deleteUserDetails
+    getUserRequests,
+    removeUser
 } = require('../controller/userController');
 
-const {
-    protect,
-    authorizeRoles,
-    ownProfileOrAdmin
-} = require('../middleware/authMiddleware');
+router.use(protect, authorizeRoles('ADMIN'));
 
+router.get('/', getUsers);
 
-// ADMIN only
-router.get('/', protect, authorizeRoles('ADMIN'), getUsers);
+// Keep the requests route before the general user ID route
+router.get('/:id/requests', getUserRequests);
 
+router.get('/:id', getUser);
 
-// Own profile or ADMIN
-router.get('/:id', protect, ownProfileOrAdmin, getUser);
-
-router.patch('/:id', protect, ownProfileOrAdmin, updateUserDetails);
-
-
-// ADMIN only
-router.delete('/:id', protect, authorizeRoles('ADMIN'), deleteUserDetails);
-
+router.delete('/:id', removeUser);
 
 module.exports = router;
