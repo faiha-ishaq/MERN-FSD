@@ -6,6 +6,7 @@ const cors = require('cors');
 const cookieParser = require('cookie-parser');
 
 const authRoutes = require('./routes/authRoutes');
+const requestRoutes = require('./routes/requestRoutes');
 
 const connectDB = require('./config/db');
 
@@ -20,6 +21,7 @@ app.use(cors({
 }));
 
 app.use('/api/auth', authRoutes);
+app.use('/api/requests', requestRoutes);
 
 // Health check
 app.get('/health', (req, res) => {
